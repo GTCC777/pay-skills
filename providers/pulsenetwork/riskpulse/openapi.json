@@ -1,0 +1,658 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "RiskPulse API",
+  "description": "Geopolitical, safety, and hazard risk intelligence API. Country risk profiles built on World Bank governance indicators, travel safety assessments, live situational security alerts, sanctions exposure screening (OFAC, EU, UN), supply chain concentration risk, evacuation planning, and a deterministic USGS earthquake-activity primitive. Every endpoint is x402-gated; the 402 offers USDC on Solana mainnet and Base.",
+  "version": "1.2.0",
+  "contact": {
+   "url": "https://riskpulse.theaslangroupllc.com"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://riskpulse.theaslangroupllc.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "x402": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "PAYMENT-SIGNATURE",
+    "description": "x402 payment signature. Send the request without this header to receive HTTP 402 with payment requirements (USDC on Solana mainnet or Base), sign the payment, then retry with the PAYMENT-SIGNATURE header set."
+   }
+  }
+ },
+ "paths": {
+  "/api/risk/country": {
+   "get": {
+    "summary": "Report country risk across six dimensions",
+    "description": "Comprehensive risk profile across 6 dimensions: political, economic, security, health, natural disaster, and legal/regulatory. Powered by World Bank governance indicators and real-time intelligence.",
+    "operationId": "riskCountry",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country name (e.g. Mexico, Thailand, Nigeria)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Country risk profile with dimensional scores and recommendations"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Comprehensive country profile — run first for any country-specific workflow; chain to /api/risk/travel for traveler view or /api/risk/business for enterprise view"
+   }
+  },
+  "/api/risk/travel": {
+   "get": {
+    "summary": "Check travel safety and entry requirements",
+    "description": "Advisory level (1-4), crime and health risks, entry requirements, safe/avoid areas, emergency contacts, and travel insurance recommendations.",
+    "operationId": "riskTravel",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country name or ISO code (e.g. Japan, JP)"
+     },
+     {
+      "name": "nationality",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Traveler nationality (default: US)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Travel safety assessment with insurance referrals"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Run before any trip booking; pairs with TravelPulse /api/travel/insurance; SafetyWing + WorldNomads insurance links auto-appended in response"
+   }
+  },
+  "/api/risk/business": {
+   "get": {
+    "summary": "Analyze market-entry and business risk",
+    "description": "Market entry risk assessment covering regulatory quality, corruption, rule of law, IP protection, contract enforcement, profit repatriation, and due diligence checklist.",
+    "operationId": "riskBusiness",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country name or ISO code (e.g. Japan, JP)"
+     },
+     {
+      "name": "industry",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Industry sector to tailor the risk analysis (e.g. manufacturing, fintech)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Business risk analysis with market entry guidance"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Pairs with /api/risk/sanctions for compliance check; follow with /api/risk/supply for supply chain exposure; combine with FilingsPulse for due diligence workflows"
+   }
+  },
+  "/api/risk/compare": {
+   "get": {
+    "summary": "Compare risk across countries side by side",
+    "description": "Side-by-side risk comparison of 2-4 countries — safety, stability, business environment, expat friendliness, category winners, and overall ranking.",
+    "operationId": "riskCompare",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "countries",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Comma-separated country names (e.g. Mexico,Colombia,Costa Rica)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Side-by-side country risk comparison"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Risk comparison between destinations — run before trip planning to pick safer alternative; chain to /api/risk/travel for selected destination"
+   }
+  },
+  "/api/risk/expat": {
+   "get": {
+    "summary": "Report expat relocation safety and logistics",
+    "description": "Comprehensive expat guide covering safety, healthcare quality, cost of living, visa ease, language barrier, expat community, best cities, challenges, and travel insurance links.",
+    "operationId": "riskExpat",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country name or ISO code (e.g. Japan, JP)"
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country of origin (default: US)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Expat living guide with insurance referrals"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Pairs with ImmigrationPulse /api/status for visa; pairs with RemittancePulse for cross-border payments; SafetyWing expat insurance link auto-appended"
+   }
+  },
+  "/api/risk/alerts": {
+   "get": {
+    "summary": "Report live security alerts for a location",
+    "description": "Real-time security awareness for a current location with actionable guidance.",
+    "operationId": "riskAlerts",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Location"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language (default en)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Situational security alerts"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "real-time",
+    "x-agent-chaining": "Pairs with /api/risk/evac when the situation is deteriorating; combine with /api/risk/country for baseline risk context"
+   }
+  },
+  "/api/risk/quake-check": {
+   "get": {
+    "summary": "Check recent earthquakes near a point via USGS",
+    "description": "Deterministic seismic-activity tick: queries the USGS FDSN event catalog near a lat/lon within a radius (or the global M5+ feed when no point is given) over the last N days, returning each event (magnitude, place, time, depth, PAGER alert, significance) plus a code-computed summary (count, max/avg magnitude, risk level). No LLM, no key, public domain.",
+    "operationId": "riskQuakeCheck",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "lat",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number"
+      },
+      "description": "Latitude of the point of interest (omit both lat and lon for the global feed)"
+     },
+     {
+      "name": "lon",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number"
+      },
+      "description": "Longitude of the point of interest"
+     },
+     {
+      "name": "radius_km",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "default": 500
+      },
+      "description": "Search radius in km (max 5000)"
+     },
+     {
+      "name": "min_magnitude",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number"
+      },
+      "description": "Minimum magnitude (default 4.0 with a point, 5.0 global)"
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 30
+      },
+      "description": "Lookback window in days (max 365)"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 20
+      },
+      "description": "Max events returned (max 100)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Events plus code-computed seismic summary"
+     },
+     "400": {
+      "description": "Invalid parameters (no payment settled)"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     },
+     "502": {
+      "description": "USGS unavailable — transport failure, not a statement that there were no earthquakes"
+     }
+    },
+    "x-price-usd": 0.01,
+    "x-agent-use-case": "component",
+    "x-agent-chaining": "Feed into /api/risk/country or /api/risk/travel for narrative context; pair with /api/risk/alerts for a current-location read"
+   }
+  },
+  "/api/risk/evac": {
+   "get": {
+    "summary": "Create a 48-hour evacuation plan for a location",
+    "description": "48-hour plan with airports, embassy contacts, cash, documents, and transport options.",
+    "operationId": "riskEvac",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Location"
+     },
+     {
+      "name": "nationality",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Nationality"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language (default en)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Evacuation plan"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Chain from /api/risk/alerts once a location crosses Level 3-4; travel/expat insurance links auto-appended"
+   }
+  },
+  "/api/risk/nomad": {
+   "get": {
+    "summary": "Score a destination for digital nomads",
+    "description": "7-dimension ranking: internet, visa, cost, safety, healthcare, community, QoL.",
+    "operationId": "riskNomad",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country"
+     },
+     {
+      "name": "city",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language (default en)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Digital nomad score"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Pairs with /api/risk/expat for a full relocation-risk workflow"
+   }
+  },
+  "/api/risk/sanctions": {
+   "get": {
+    "summary": "Check sanctions exposure for an entity",
+    "description": "OFAC, EU, and UN sanctions exposure with official screening resources.",
+    "operationId": "riskSanctions",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "entity",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Entity name"
+     },
+     {
+      "name": "entity_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Entity type (person, company, vessel)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language (default en)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Sanctions exposure analysis"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.15,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Pairs with /api/risk/business for market-entry compliance workflows"
+   }
+  },
+  "/api/risk/supply": {
+   "get": {
+    "summary": "Analyze supply chain concentration risk",
+    "description": "Concentration risk, disruption scenarios, and diversification strategy.",
+    "operationId": "riskSupply",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "product",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Product or component"
+     },
+     {
+      "name": "country",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language (default en)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Supply chain risk"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.15,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Pairs with /api/risk/business and /api/risk/sanctions for full enterprise risk workflows"
+   }
+  }
+ },
+ "security": [
+  {
+   "x402": []
+  }
+ ]
+}

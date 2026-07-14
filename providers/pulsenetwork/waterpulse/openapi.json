@@ -1,0 +1,721 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "WaterPulse API",
+  "description": "Water intelligence API grounded in official US sources. Real-time USGS streamflow and groundwater, a deterministic single-gauge tick primitive, US Drought Monitor status, EPA water quality versus MCLs, flood risk from live gauges with FEMA zone context, aquifer sustainability, global water stress by country or basin, agricultural water use, and municipal supply briefs. Every endpoint is x402-gated; the 402 offers USDC on Solana mainnet and Base.",
+  "version": "1.0.0",
+  "contact": {
+   "url": "https://waterpulse.theaslangroupllc.com"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://waterpulse.theaslangroupllc.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "x402": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "PAYMENT-SIGNATURE",
+    "description": "x402 payment signature. Send the request without this header to receive HTTP 402 with payment requirements (USDC on Solana mainnet or Base), sign the payment, then retry with the PAYMENT-SIGNATURE header set."
+   }
+  }
+ },
+ "security": [
+  {
+   "x402": []
+  }
+ ],
+ "paths": {
+  "/api/water/groundwater": {
+   "get": {
+    "summary": "Report USGS groundwater levels for a US state",
+    "description": "Real-time groundwater level readings from USGS monitoring wells. Returns depth-to-water, trend, and drought risk context for any US state. No API key required.",
+    "operationId": "groundwater",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": true,
+      "description": "Two-letter US state code — e.g. CA, TX, AZ, FL, KS",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "description": "Number of monitoring sites (5, 10, or 20)",
+      "schema": {
+       "type": "integer",
+       "default": 10
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Groundwater intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.08,
+     "model": "claude-haiku-4-5-20251001",
+     "data_sources": [
+      "USGS National Water Information System"
+     ],
+     "tags": [
+      "groundwater",
+      "usgs",
+      "water-table",
+      "aquifer",
+      "drought",
+      "well-levels"
+     ]
+    },
+    "x-price-usd": 0.08
+   }
+  },
+  "/api/water/streamflow": {
+   "get": {
+    "summary": "Report river discharge from USGS gauge sites",
+    "description": "Real-time river and stream discharge from USGS gauge stations. Returns flow conditions, flood stage context, and low-flow drought signals. No API key required.",
+    "operationId": "streamflow",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "Two-letter US state code — e.g. CO, OR, TN",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "description": "USGS site number — e.g. 09380000 (Colorado River at Lees Ferry)",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 10
+      },
+      "description": "Maximum number of gauge sites to return"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Streamflow intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.05,
+     "model": "claude-haiku-4-5-20251001",
+     "data_sources": [
+      "USGS Instantaneous Values Water Services"
+     ],
+     "tags": [
+      "streamflow",
+      "usgs",
+      "river",
+      "discharge",
+      "flood",
+      "gauge"
+     ]
+    },
+    "x-price-usd": 0.05
+   }
+  },
+  "/api/water/gauge": {
+   "get": {
+    "summary": "Read one USGS river gauge as a deterministic tick",
+    "description": "Live single-gauge tick, deterministic: the latest streamflow (discharge, cfs) and gage height (ft) for one USGS site plus the 7-day min/max range, reading count, site name and coordinates, straight from the USGS instantaneous-values service. Unknown sites return 404 before payment settles. No LLM, no key, public domain. The $0.05 /api/water/streamflow adds state-wide scans and a narrative read on top.",
+    "operationId": "gauge",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "site",
+      "in": "query",
+      "required": true,
+      "description": "USGS site number (8-15 digits) — e.g. 01646500 (Potomac River near Washington DC)",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Latest discharge and gage-height readings with 7-day range"
+     },
+     "400": {
+      "description": "Invalid site number (no payment settled)"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     },
+     "404": {
+      "description": "No instantaneous-value data for this site (no payment settled)"
+     },
+     "502": {
+      "description": "USGS unavailable — transport failure, not a statement about conditions"
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.01,
+     "model": "none — deterministic",
+     "data_sources": [
+      "USGS Instantaneous Values Water Services"
+     ],
+     "tags": [
+      "usgs",
+      "river-gauge",
+      "discharge",
+      "gage-height",
+      "deterministic"
+     ]
+    },
+    "x-price-usd": 0.01
+   }
+  },
+  "/api/water/drought": {
+   "get": {
+    "summary": "Report US Drought Monitor status by state",
+    "description": "Current US drought status from the US Drought Monitor. Returns D0-D4 category breakdown by percent area, 12-week trend, and agricultural/municipal/wildfire impact assessment.",
+    "operationId": "drought",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "Two-letter US state code — omit for national view",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Drought intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.08,
+     "model": "claude-haiku-4-5-20251001",
+     "data_sources": [
+      "US Drought Monitor (NDMC/USDA/NOAA)"
+     ],
+     "tags": [
+      "drought",
+      "us-drought-monitor",
+      "D0-D4",
+      "water-scarcity",
+      "agricultural-drought"
+     ]
+    },
+    "x-price-usd": 0.08
+   }
+  },
+  "/api/water/quality": {
+   "get": {
+    "summary": "Check water quality against EPA drinking limits",
+    "description": "Water quality parameters from EPA Water Quality Portal and USGS. Returns contaminant levels versus EPA MCLs with health context and recommended action.",
+    "operationId": "waterQuality",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": true,
+      "description": "Two-letter US state code — e.g. MI, OH, PA",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "parameter",
+      "in": "query",
+      "description": "nitrates | phosphorus | ph | lead | arsenic | bacteria | pfas | turbidity",
+      "schema": {
+       "type": "string",
+       "default": "nitrates"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Water quality intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.08,
+     "model": "claude-haiku-4-5-20251001",
+     "data_sources": [
+      "EPA Water Quality Portal",
+      "USGS NWIS"
+     ],
+     "tags": [
+      "water-quality",
+      "epa",
+      "contaminants",
+      "pfas",
+      "lead",
+      "nitrates",
+      "drinking-water"
+     ]
+    },
+    "x-price-usd": 0.08
+   }
+  },
+  "/api/water/aquifer": {
+   "get": {
+    "summary": "Analyze aquifer depletion and sustainability",
+    "description": "Deep analysis of major US aquifer systems. Returns depletion rates, recharge deficit, agricultural dependency, regulatory outlook, investment implications, and sustainability score. Covers Ogallala, Central Valley, Floridan, Edwards, and 30+ US aquifers.",
+    "operationId": "aquifer",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "aquifer",
+      "in": "query",
+      "required": true,
+      "description": "Aquifer name — e.g. Ogallala, Central Valley, Floridan, Edwards, High Plains",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "State code for USGS data enrichment — e.g. KS, TX, CA",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Aquifer sustainability intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.15,
+     "model": "claude-sonnet-4-6",
+     "data_sources": [
+      "USGS NWIS",
+      "web synthesis"
+     ],
+     "tags": [
+      "aquifer",
+      "ogallala",
+      "groundwater-depletion",
+      "water-rights",
+      "sustainability",
+      "sgma"
+     ]
+    },
+    "x-price-usd": 0.15
+   }
+  },
+  "/api/water/flood-risk": {
+   "get": {
+    "summary": "Analyze flood risk from live gauges and FEMA zones",
+    "description": "Real-time flood risk combining USGS stream gauge data, upstream conditions, and FEMA flood zone context. Returns current river conditions, 72-hour outlook, and property guidance for owners, insurers, and emergency planners.",
+    "operationId": "floodRisk",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "description": "City, county, or river — e.g. Nashville TN, Mississippi River Iowa",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "Two-letter US state code for USGS data — e.g. TN, IA, TX",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Flood risk intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.15,
+     "model": "claude-sonnet-4-6",
+     "data_sources": [
+      "USGS NWIS",
+      "FEMA NFIP",
+      "web synthesis"
+     ],
+     "tags": [
+      "flood-risk",
+      "fema",
+      "usgs",
+      "flood-zone",
+      "nfip",
+      "emergency",
+      "property-risk"
+     ]
+    },
+    "x-price-usd": 0.15
+   }
+  },
+  "/api/water/global-stress": {
+   "get": {
+    "summary": "Analyze global water stress by country or basin",
+    "description": "Country and basin-level water stress intelligence. Covers freshwater availability, groundwater depletion, transboundary conflict risk, climate trajectory, and investment/operational implications for any region globally.",
+    "operationId": "globalStress",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "region",
+      "in": "query",
+      "required": true,
+      "description": "Country, region, or river basin — e.g. India, Middle East, Nile Basin, Murray-Darling",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "focus",
+      "in": "query",
+      "description": "agriculture | municipal | industrial | conflict | investment | all",
+      "schema": {
+       "type": "string",
+       "default": "all"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Global water stress intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.15,
+     "model": "claude-sonnet-4-6",
+     "data_sources": [
+      "WRI Aqueduct",
+      "FAO AQUASTAT",
+      "NASA GRACE",
+      "web synthesis"
+     ],
+     "tags": [
+      "global-water",
+      "water-stress",
+      "scarcity",
+      "transboundary",
+      "esg",
+      "mena",
+      "south-asia"
+     ]
+    },
+    "x-price-usd": 0.15
+   }
+  },
+  "/api/water/agriculture-use": {
+   "get": {
+    "summary": "Report irrigation demand and water-rights risk",
+    "description": "Irrigation demand, water rights curtailments, and farm water cost intelligence for any US state. Combines USGS groundwater, US Drought Monitor, and USDA data.",
+    "operationId": "agricultureUse",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": true,
+      "description": "Two-letter US state code — e.g. CA, ID, NE, WA, CO",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "crop",
+      "in": "query",
+      "description": "Crop type — e.g. alfalfa, cotton, corn, almonds, rice",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Agricultural water intelligence"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.15,
+     "model": "claude-sonnet-4-6",
+     "data_sources": [
+      "USGS NWIS",
+      "US Drought Monitor",
+      "USDA",
+      "web synthesis"
+     ],
+     "tags": [
+      "agriculture-water",
+      "irrigation",
+      "water-rights",
+      "curtailment",
+      "farm-water",
+      "usda"
+     ]
+    },
+    "x-price-usd": 0.15
+   }
+  },
+  "/api/water/supply-brief": {
+   "get": {
+    "summary": "Generate a municipal water supply brief for a US city",
+    "description": "Comprehensive water supply intelligence for any US city — reservoir storage, utility outlook, rate trajectory, infrastructure investment, and 5-year risk rating. Replaces a $2,000 water risk consulting report.",
+    "operationId": "supplyBrief",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "description": "City or metro — e.g. Phoenix AZ, Las Vegas NV, Atlanta GA, Denver CO",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "Two-letter state code for data enrichment",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "default": "en"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Water supply brief"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-bazaar": {
+     "price_usd": 0.5,
+     "model": "claude-sonnet-4-6",
+     "data_sources": [
+      "USGS NWIS",
+      "US Drought Monitor",
+      "utility data",
+      "web synthesis"
+     ],
+     "tags": [
+      "water-supply",
+      "utility",
+      "reservoir",
+      "municipal-water",
+      "supply-brief",
+      "risk-rating"
+     ]
+    },
+    "x-price-usd": 0.5
+   }
+  }
+ }
+}

@@ -1,0 +1,817 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "GridPulse API",
+  "description": "Energy and grid intelligence API. Live grid carbon intensity with a 48-hour forward curve (NESO Great Britain regions plus 8 EU countries), deterministic carbon/cost-aware compute-window scheduling, US retail electricity prices and 90-day forecasts, ISO grid status, Henry Hub natural gas, time-of-use optimization, EV charging economics, and home solar/battery analysis. Every endpoint is x402-gated; the 402 offers USDC on Solana mainnet and Base.",
+  "version": "1.2.0",
+  "contact": {
+   "url": "https://gridpulse.theaslangroupllc.com"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://gridpulse.theaslangroupllc.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "x402": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "PAYMENT-SIGNATURE",
+    "description": "x402 payment signature. Send the request without this header to receive HTTP 402 with payment requirements (USDC on Solana mainnet or Base), sign the payment, then retry with the PAYMENT-SIGNATURE header set."
+   }
+  }
+ },
+ "security": [
+  {
+   "x402": []
+  }
+ ],
+ "paths": {
+  "/api/energy/prices": {
+   "get": {
+    "summary": "Report retail electricity prices by US state",
+    "description": "Retail electricity rates (residential, commercial, industrial), trend vs national average, monthly bill estimate, price drivers, 90-day outlook.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code (TX, CA, NY, etc.; default: US)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Electricity price briefing"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Electricity rate analysis — chain before /api/energy/solar for payback period accuracy; chain with /api/energy/tou for TOU optimization",
+    "operationId": "energyPrices"
+   }
+  },
+  "/api/energy/grid": {
+   "get": {
+    "summary": "Report power grid status for a US ISO region",
+    "description": "Grid demand, capacity utilization, generation mix by fuel, and stress level for major US ISOs.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "region",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ercot",
+        "caiso",
+        "pjm",
+        "miso",
+        "isone",
+        "nyiso",
+        "spp"
+       ],
+       "default": "ercot"
+      },
+      "description": "US ISO/RTO region",
+      "example": "ercot"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Grid status briefing"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Grid reliability and outage intelligence — pairs with /api/energy/battery for backup power sizing",
+    "operationId": "energyGrid"
+   }
+  },
+  "/api/energy/renewable": {
+   "get": {
+    "summary": "Report renewable generation mix by US state",
+    "description": "Generation mix percentages, carbon intensity rating, national ranking, clean energy trend, and best EV charging window.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code (default: CA)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Renewable energy profile"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Renewable energy mix analysis — chain with /api/energy/solar for portfolio diversification; green power program enrollment",
+    "operationId": "energyRenewable"
+   }
+  },
+  "/api/energy/natural-gas": {
+   "get": {
+    "summary": "Report Henry Hub natural gas price and storage",
+    "description": "Spot price, week-over-week change, storage vs 5-year average, supply/demand balance, electricity and heating cost impact, 90-day outlook.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Natural gas market briefing"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Natural gas pricing and efficiency — chain with /api/energy/prices for total energy bill optimization",
+    "operationId": "energyNaturalGas"
+   }
+  },
+  "/api/energy/forecast": {
+   "get": {
+    "summary": "Fetch a 90-day energy forecast for a US state",
+    "description": "Electricity price direction and range, demand outlook, peak risk periods, natural gas linkage, grid reliability outlook, consumer and business actions.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "90-day energy forecast"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Energy demand and rate forecast — chain with /api/energy/tou for forward TOU optimization",
+    "operationId": "energyForecast"
+   }
+  },
+  "/api/energy/ev-cost": {
+   "get": {
+    "summary": "Compare EV charging cost against gasoline",
+    "description": "Cost per mile, annual charging cost, gas comparison, annual savings, off-peak strategy, home charger recommendation.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code (default: TX)"
+     },
+     {
+      "name": "miles",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 12000
+      },
+      "description": "Annual miles (1,000-100,000)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "EV cost analysis"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "EV charging cost analysis — ChargePoint affiliate included; pairs with AutoPulse for EV purchase decision",
+    "operationId": "energyEvCost"
+   }
+  },
+  "/api/energy/solar": {
+   "get": {
+    "summary": "Analyze home solar feasibility and payback",
+    "description": "NREL production estimate, system cost, IRA 30% tax credit, payback period, 25-year savings, net metering, EnergySage quote link.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "zip",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "US ZIP code (preferred)"
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter state code (if no zip)"
+     },
+     {
+      "name": "system_kw",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "default": 6
+      },
+      "description": "System size in kW (2-20)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Solar feasibility analysis"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Solar feasibility analysis — EnergySage + Palmetto affiliate links auto-appended; start here for any solar query",
+    "operationId": "energySolar"
+   }
+  },
+  "/api/energy/appliance": {
+   "get": {
+    "summary": "Calculate appliance energy cost and upgrade ROI",
+    "description": "Annual electricity cost for any major home appliance, cost vs national average, Energy Star upgrade ROI (payback period, 10-year savings), and most cost-effective upgrade sequence for a typical household. Covers HVAC, water heater, refrigerator, washer/dryer, dishwasher, and lighting.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "appliance",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Appliance type (hvac, water-heater, refrigerator, washer, dryer, dishwasher, lighting)"
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code for local electricity rates"
+     },
+     {
+      "name": "usage_hours",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Daily usage hours (default varies by appliance)"
+     },
+     {
+      "name": "age_years",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Appliance age in years (affects upgrade ROI calculation)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Appliance energy cost analysis with upgrade ROI"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.05,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Appliance energy consumption ranking — chain with /api/energy/prices for cost calculation; Amazon affiliate for efficient replacements",
+    "operationId": "energyAppliance"
+   }
+  },
+  "/api/energy/battery": {
+   "get": {
+    "summary": "Estimate home battery storage sizing and ROI",
+    "description": "Battery storage sizing and ROI — Tesla Powerwall, Enphase IQ, and Generac PWRcell comparison, total installed cost before IRA 30% tax credit, TOU arbitrage savings, payback period, outage backup duration for critical loads, and whether solar + battery or battery-only makes financial sense.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, State or place name",
+      "example": "Austin, TX"
+     },
+     {
+      "name": "zip",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "US ZIP code (refines the location)",
+      "example": "78701"
+     },
+     {
+      "name": "monthly_kwh",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Average monthly consumption in kWh",
+      "example": 900
+     },
+     {
+      "name": "has_solar",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      },
+      "description": "Whether the property already has solar",
+      "example": false
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language (default en)",
+      "example": "en"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Home battery storage analysis with ROI and system recommendations"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Home battery storage ROI — chain after /api/energy/solar for solar+storage combined analysis; Jackery affiliate included",
+    "operationId": "energyBattery"
+   }
+  },
+  "/api/energy/carbon": {
+   "get": {
+    "summary": "Estimate household electricity carbon footprint",
+    "description": "Annual carbon footprint from household electricity use — tCO2e per year, comparison vs state and national average, verified carbon offset cost and marketplace options (Gold Standard, Verra VCS), and a prioritized carbon reduction roadmap with cost and impact per action.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code"
+     },
+     {
+      "name": "monthly_kwh",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Average monthly electricity consumption in kWh"
+     },
+     {
+      "name": "household_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Number of people in household"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Carbon footprint analysis with offset cost and reduction roadmap"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.05,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Carbon footprint of energy usage — pairs with ClimatePulse for full environmental impact assessment",
+    "operationId": "energyCarbon"
+   }
+  },
+  "/api/energy/community-solar": {
+   "get": {
+    "summary": "Find community solar programs by ZIP code",
+    "description": "Community solar availability by ZIP code — utility-specific programs and independent aggregators (Arcadia, EnergySage), bill credit rate (typically 10–15%), estimated annual savings, waitlist status, and enrollment guide. Best option for renters or households where rooftop solar is not feasible.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code"
+     },
+     {
+      "name": "zip",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "US ZIP code (optional, refines local results)"
+     },
+     {
+      "name": "monthly_bill",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Average monthly electricity bill in USD"
+     },
+     {
+      "name": "credit_preference",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Preference for bill credit vs. direct payment programs"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Community solar programs with availability, savings estimates, and enrollment steps"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Community solar enrollment — no-install option; pairs with /api/energy/solar for comparison",
+    "operationId": "energyCommunitySolar"
+   }
+  },
+  "/api/energy/tou": {
+   "get": {
+    "summary": "Find time-of-use rate windows and savings",
+    "description": "TOU rate availability and optimization for a US state — peak and off-peak windows by season, estimated annual savings vs flat rate, optimal appliance scheduling (dishwasher, laundry, EV charging, pool pump), and whether switching to a TOU plan makes financial sense for the household load profile.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-letter US state code"
+     },
+     {
+      "name": "utility",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Utility name (e.g., PGE, SCE, ConEd) for utility-specific TOU plans"
+     },
+     {
+      "name": "has_ev",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      },
+      "description": "true if household has an EV (major TOU savings driver)"
+     },
+     {
+      "name": "has_solar",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      },
+      "description": "true if household has solar (affects TOU export credit optimization)"
+     },
+     {
+      "name": "monthly_bill",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Average monthly electricity bill in USD"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "TOU rate analysis with peak windows, scheduling recommendations, and savings estimate"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Time-of-use rate optimization — chain after /api/energy/prices for shift savings; pairs with /api/energy/ev-cost for EV charging scheduling",
+    "operationId": "energyTou"
+   }
+  },
+  "/api/energy/compute-window": {
+   "get": {
+    "operationId": "getComputeWindow",
+    "summary": "Find the cleanest 48h window for a compute job",
+    "description": "Carbon- and cost-aware compute scheduling. Given a region, job duration and load, returns the optimal window in the next 48 hours to run the workload, with average gCO2/kWh, kg CO2 and EUR saved versus starting now, and a shift / run_now / marginal verdict.\n\nDeterministic: a sliding-window minimum computed over the official NESO (Great Britain) and Fraunhofer ISE (EU) forward curves. No model inference — identical inputs return identical windows.\n\nCarbon budgets: pass max_gco2, or send the x-ealna-carbon-max / x-grove-carbon-max header, and the response reports the earliest compliant window or satisfiable:false.\n\nPrice: $0.25 (x402). Typical latency 1-2s. If the official forecast cannot be read, the endpoint returns 502 and no window — it never estimates one.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "region",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "UK"
+      },
+      "description": "UK (GB national) | a GB DNO region: london, north-scotland, south-scotland, north-west-england, north-east-england, yorkshire, north-wales, south-wales, west-midlands, east-midlands, east-england, south-west-england, south-england, south-east-england | an EU country: DE, FR, NL, BE, AT, ES, IT, NO",
+      "example": "UK"
+     },
+     {
+      "name": "hours",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "default": 4,
+       "minimum": 0.25,
+       "maximum": 24
+      },
+      "description": "Job duration in hours",
+      "example": 4
+     },
+     {
+      "name": "mw",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "default": 1,
+       "minimum": 0,
+       "maximum": 10000
+      },
+      "description": "Load in MW — scales the absolute CO2 and EUR savings",
+      "example": 1
+     },
+     {
+      "name": "goal",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "carbon",
+        "cost",
+        "blend"
+       ],
+       "default": "carbon"
+      },
+      "description": "What to optimise. cost and blend require a region with a published day-ahead price series (DE, FR, BE and other bidding zones).",
+      "example": "carbon"
+     },
+     {
+      "name": "max_gco2",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number"
+      },
+      "description": "Optional carbon budget in gCO2/kWh. Returns the earliest window meeting it, or satisfiable:false.",
+      "example": 80
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The optimal window, with savings versus running now."
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     },
+     "422": {
+      "description": "Unsupported region, invalid parameters, or a goal the region has no series for."
+     },
+     "502": {
+      "description": "The official forward curve could not be read. No window is returned — we do not estimate one."
+     }
+    },
+    "x-price-usd": 0.25
+   }
+  },
+  "/api/energy/carbon-intensity": {
+   "get": {
+    "operationId": "getCarbonIntensity",
+    "summary": "Report live grid carbon intensity and curve",
+    "description": "Current gCO2/kWh, the forward curve out to 48h, and the cleanest/dirtiest slots in the window. Computed from the NESO Carbon Intensity API (GB national and 14 DNO regions) and energy-charts.info / Fraunhofer ISE (DE, FR, NL, BE, AT, ES, IT, NO). Deterministic — no LLM, no key. Pair with /api/energy/compute-window to turn the curve into a scheduling decision.",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "region",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "UK"
+      },
+      "description": "UK | a GB DNO region (london, north-scotland, …) | DE FR NL BE AT ES IT NO"
+     },
+     {
+      "name": "hours",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 24
+      },
+      "description": "Forward window in hours, 1-48"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Current intensity, forward slots, cleanest/dirtiest/average for the window"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     },
+     "502": {
+      "description": "Grid source unavailable — no invented values"
+     }
+    },
+    "x-price-usd": 0.01,
+    "x-agent-use-case": "polling",
+    "x-agent-chaining": "The raw curve behind /api/energy/compute-window — poll this cheaply, buy the scheduler when you need a verdict"
+   }
+  }
+ }
+}

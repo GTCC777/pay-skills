@@ -1,0 +1,734 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "ClimatePulse API",
+  "description": "Global weather and climate intelligence API. Hyperlocal current conditions and 7-day forecasts (MET Norway, 1 km resolution, 195 countries), severe-weather threat assessment, real-time air quality and wildfire-smoke tracking, growing-season frost analysis, and historical event-date weather odds computed from 10 years of NASA POWER reanalysis. Useful for mission and flight weather windows, outdoor operations, and event planning. Every endpoint is x402-gated; the 402 offers USDC on Solana mainnet and Base.",
+  "version": "1.2.0",
+  "contact": {
+   "url": "https://climatepulse.theaslangroupllc.com"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://climatepulse.theaslangroupllc.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "x402": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "PAYMENT-SIGNATURE",
+    "description": "x402 payment signature. Send the request without this header to receive HTTP 402 with payment requirements (USDC on Solana mainnet or Base), sign the payment, then retry with the PAYMENT-SIGNATURE header set."
+   }
+  }
+ },
+ "paths": {
+  "/api/climate/now": {
+   "get": {
+    "summary": "Report current conditions with an outdoor score",
+    "description": "What to wear outside right now. Real-time hyperlocal conditions (temperature, feels-like, UV, wind) with an outdoor score, hourly highlights, and Amazon + REI gear recommendations matched to today's weather.",
+    "operationId": "climateNow",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon for current conditions (e.g. Denver, CO)"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "imperial",
+        "metric"
+       ]
+      },
+      "description": "imperial (°F, mph, inches) or metric (°C, km/h, mm); defaults to imperial"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Current conditions with outdoor score and gear recommendations"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.05,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Real-time conditions — start here for any weather query; chain to /api/climate/forecast for extended outlook; chain to /api/climate/severe for risk assessment"
+   }
+  },
+  "/api/climate/forecast": {
+   "get": {
+    "summary": "Fetch a 7-day forecast with daily outdoor scores",
+    "description": "Should I pack a rain jacket for next week? 7-day hyperlocal forecast with a per-day outdoor score, best/worst day identification, a packing list, and Amazon + REI gear recommendations.",
+    "operationId": "climateForecast",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon to forecast"
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 7
+      },
+      "description": "Number of days ahead to forecast (1–7, default 7)"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "imperial",
+        "metric"
+       ]
+      },
+      "description": "imperial (°F, mph) or metric (°C, km/h); defaults to imperial"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Multi-day forecast with planning insights and gear links"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Extended weather forecast — chain after /api/climate/now; pairs with BiopPulse /api/bio/migrate for migration timing"
+   }
+  },
+  "/api/climate/activity": {
+   "get": {
+    "summary": "Score weather go/no-go for an outdoor activity",
+    "description": "Is Saturday good for hiking? Go/no-go rating (1-10) for outdoor activities (hiking, skiing, surfing, cycling, camping, running, golf, beach, fishing) with a gear checklist and alternative dates.",
+    "operationId": "climateActivity",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon for the activity"
+     },
+     {
+      "name": "activity",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "hiking",
+        "skiing",
+        "surfing",
+        "cycling",
+        "camping",
+        "running",
+        "golf",
+        "beach",
+        "fishing"
+       ]
+      },
+      "description": "Activity to assess conditions for"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "imperial",
+        "metric"
+       ]
+      },
+      "description": "imperial (°F, mph) or metric (°C, km/h); defaults to imperial"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Activity assessment with go/no-go, gear checklist, and alternative dates"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Activity weather suitability — outdoor gear + AllTrails affiliate links included; pairs with TravelPulse for trip planning"
+   }
+  },
+  "/api/climate/severe": {
+   "get": {
+    "summary": "Check severe weather threat and preparedness",
+    "description": "Should I be worried about the storm headed this way? Threat level assessment, active alerts, a safety timeline, a preparedness checklist with Amazon links, shelter guidance, and emergency contacts.",
+    "operationId": "climateSevere",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon to assess for severe weather"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "imperial",
+        "metric"
+       ]
+      },
+      "description": "imperial (°F, mph) or metric (°C, km/h); defaults to imperial"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Severe weather assessment with preparedness guide and emergency contacts"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.08,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Severe weather assessment — emergency prep affiliate links auto-appended; chain to /api/climate/forecast for forward-looking timeline"
+   }
+  },
+  "/api/climate/compare": {
+   "get": {
+    "summary": "Compare weather across candidate locations",
+    "description": "Miami or Denver for a trip? Side-by-side weather comparison for 2–4 locations with per-location outdoor scores, pros/cons, week outlooks, and recommendations for vacation, relocation, or outdoor sports.",
+    "operationId": "climateCompare",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "locations",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Comma-separated list of 2–4 locations (e.g. Miami,Seattle,Denver)"
+     },
+     {
+      "name": "purpose",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Comparison purpose (e.g. vacation, relocation, sports)"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "imperial",
+        "metric"
+       ]
+      },
+      "description": "imperial (°F, mph) or metric (°C, km/h); defaults to imperial"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Climate comparison with rankings, per-location breakdown, and recommendations"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "x-price-usd": 0.1,
+    "x-agent-use-case": "on-demand",
+    "x-agent-chaining": "Climate comparison between cities/regions — pairs with TravelPulse for relocation or travel planning; solar potential included"
+   }
+  },
+  "/api/climate/air": {
+   "get": {
+    "summary": "Check real-time air quality and health risk",
+    "description": "Is it safe to exercise outside today? Real-time AQI with primary-pollutant breakdown (PM2.5, PM10, ozone), activity guidance by population group, N95/air-purifier recommendations, and condition-specific guidance for asthma, COPD, heart disease, pregnancy, and kids.",
+    "x-agent-use-case": "on-demand",
+    "x-price-usd": 0.05,
+    "x-agent-chaining": "Air quality monitoring — chain to /api/climate/smoke for wildfire-source attribution; air purifier + N95 mask affiliates auto-appended",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon to check air quality for"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Air quality data with health guidance and affiliate links"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "operationId": "climateAir"
+   }
+  },
+  "/api/climate/smoke": {
+   "get": {
+    "summary": "Check wildfire smoke and respiratory risk",
+    "description": "Is wildfire smoke affecting the air here right now? Smoke tracker with an AQI estimate, nearby active fires, health risk level, mask and indoor-air guidance, and evacuation status for any location.",
+    "x-agent-use-case": "on-demand",
+    "x-price-usd": 0.05,
+    "x-agent-chaining": "Wildfire smoke tracking — chain after /api/climate/air for source attribution; emergency prep + air quality affiliates included",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon to check for wildfire smoke"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Smoke forecast with emergency preparedness affiliate links"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "operationId": "climateSmoke"
+   }
+  },
+  "/api/climate/grow": {
+   "get": {
+    "summary": "Report frost dates and growing-season window",
+    "description": "What can I plant right now? USDA hardiness zone, last/first frost dates, and a planting calendar (what to plant now, start indoors, or plan for the next 4 weeks) with frost-protection and season-extension tips.",
+    "x-agent-use-case": "on-demand",
+    "x-price-usd": 0.08,
+    "x-agent-chaining": "Growing-season intelligence — chain with HarvestPulse for full crop planning; USDA zone + frost date + planting calendar",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon to generate a growing calendar for"
+     },
+     {
+      "name": "crop",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Specific crop or plant to tailor advice for (e.g. tomatoes, kale)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Grow-day model with planting recommendations"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "operationId": "climateGrow"
+   }
+  },
+  "/api/climate/event": {
+   "get": {
+    "summary": "Estimate historical weather odds for an event date",
+    "description": "What are the odds of rain at my outdoor wedding on a given date? Historical weather probability (not a forecast) — rain/heat/frost odds, a risk level, and contingency-planning guidance for weddings, marathons, and festivals.",
+    "x-agent-use-case": "on-demand",
+    "x-price-usd": 0.08,
+    "x-agent-chaining": "Event weather planning — covers outdoor events, sports, gatherings; pairs with StatEdge for sports event weather",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon for the event"
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Target event date (YYYY-MM-DD)"
+     },
+     {
+      "name": "event_type",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Event type — tailors the guidance (e.g. wedding, marathon, outdoor-festival, camping)"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Event weather suitability with outdoor gear affiliate links"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "operationId": "climateEvent"
+   }
+  },
+  "/api/climate/event-brief": {
+   "get": {
+    "summary": "Generate a full event-weather brief with odds",
+    "description": "Premium one-call brief for any event date and location worldwide. Rain, heat, frost, wind, and extreme-heat odds computed in code from 10 years of NASA POWER reanalysis data (never model-estimated), the live 10-day forecast when the date is in range, a dated go/no-go decision timeline, contingency plan, schedule guidance, and heat-safety plan.",
+    "x-agent-use-case": "on-demand",
+    "x-price-usd": 0.5,
+    "x-agent-chaining": "The premium tier above /api/climate/event — use date-pick to choose between candidate dates first, then event-brief on the winner; re-call as decision checkpoints arrive",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon of the event venue",
+      "example": "Napa, CA"
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Event date (YYYY-MM-DD)",
+      "example": "2026-09-15"
+     },
+     {
+      "name": "event_type",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Event type — tailors the plan (wedding, marathon, outdoor-festival, camping, …)",
+      "example": "wedding"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "imperial (default) or metric",
+      "example": "metric"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English",
+      "example": "es"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Event-weather brief: historical_stats (code-computed, with per-year exact-date rows), risk_assessment, live_forecast, decision_timeline, contingency plan, heat safety, affiliates"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "operationId": "climateEventBrief"
+   }
+  },
+  "/api/climate/date-pick": {
+   "get": {
+    "summary": "Compare candidate event dates by historical odds",
+    "description": "Rank 2-6 candidate dates for an outdoor event by historical weather odds computed in code from 10 years of NASA POWER reanalysis data per date: rain/heat/frost/wind probabilities, a deterministic 0-100 weather-favorability score, per-date risk verdicts, and a plain-language recommendation. Any location worldwide.",
+    "x-agent-use-case": "on-demand",
+    "x-price-usd": 0.25,
+    "x-agent-chaining": "Run before booking a date; then run /api/climate/event-brief on the chosen date for the full brief and decision timeline",
+    "parameters": [
+     {
+      "name": "PAYMENT-SIGNATURE",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "x402 payment signature. OPTIONAL on the first request: call without it to receive HTTP 402 with payment terms (USDC on Solana mainnet or Base), then retry with this header set. Strict clients must not require it up front."
+     },
+     {
+      "name": "location",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "City, address, or lat,lon of the event venue",
+      "example": "Austin, TX"
+     },
+     {
+      "name": "dates",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "2-6 comma-separated candidate dates (YYYY-MM-DD)",
+      "example": "2027-04-10,2027-05-15,2027-10-09"
+     },
+     {
+      "name": "event_type",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Event type — tailors the notes (wedding, marathon, outdoor-festival, …)",
+      "example": "wedding"
+     },
+     {
+      "name": "units",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "imperial (default) or metric",
+      "example": "metric"
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Response language code (e.g. es, fr, de); defaults to English",
+      "example": "es"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Ranked dates with favorability scores, per-date probabilities and risk verdicts, scoring method, recommendation"
+     },
+     "402": {
+      "description": "Payment required. Respond with PAYMENT-SIGNATURE to proceed."
+     }
+    },
+    "operationId": "climateDatePick"
+   }
+  }
+ },
+ "security": [
+  {
+   "x402": []
+  }
+ ]
+}
